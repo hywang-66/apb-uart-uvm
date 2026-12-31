@@ -1,0 +1,8 @@
+# 先全部忽略，再放行要的
+/*
+!/.gitignore
+!/README.md
+!/src/
+
+# 3.5 才用，先不传
+apb_uart_bug.sv
