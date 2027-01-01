@@ -100,6 +100,58 @@ class uart_collision_test extends base_test;
     end
   endtask
 
+  // TX-2：满的时候，写入和取走撞在同一拍
+  task test_tx_full();
+    uvm_status_e   status;
+    uvm_reg_data_t st, flag;
+    for (int i = 0; i < 30; i++) begin
+      env.regmodel.CTRL.write(status, 'h0);
+      for (int j = 0; j < 8; j++) 
+        env.regmodel.TXDATA.write(status, 'h10 + j);
+      env.regmodel.CTRL.write(status, 'h1);             // 第 1 个马上被取走，剩 7 个
+      #100ns;
+      env.regmodel.TXDATA.write(status, 'h18);          // 补 1 个，又满了
+      env.regmodel.INT_STAT.write(status, 'h3F);
+
+      #(1300ns + i * 10ns);
+      env.regmodel.TXDATA.write(status, 'hEE);          // 第 2 个快被取走时，再写
+      #200ns;
+      env.regmodel.STATUS.read(status, st);
+      env.regmodel.INT_STAT.read(status, flag);
+      `uvm_info("TXFULL", $sformatf("i=%0d: tx_level=%0d tx_ovf=%0b", i, st[12:8], flag[2]), UVM_LOW)
+      if (i == 0  && flag[2] !== 1) `uvm_error("TXFULL", "too late")    // 空 3
+      if (i == 29 && flag[2] !== 0) `uvm_error("TXFULL", "too early")   // 空 4
+
+      env.regmodel.CTRL.write(status, 'h101);           // 剩下的清掉，不发了
+      wait_tx_done();
+    end
+  endtask
+
+  // RX-8：满的时候，收完和读走撞在同一拍
+  task test_rx_full();
+    uvm_status_e   status;
+    uvm_reg_data_t st, flag, rdata;
+    for (int i = 0; i < 30; i++) begin
+      env.regmodel.CTRL.write(status, 'h202);           // 清空，打开接收
+      for (int j = 0; j < 8; j++) 
+        send_frame(8'h20 + j, 0, 0);   // 收满
+      env.regmodel.INT_STAT.write(status, 'h3F);
+      fork
+        send_frame(8'hEE, 0, 0);                        // 第 9 帧
+        begin
+          #(1400ns + i * 10ns);
+          env.regmodel.RXDATA.read(status, rdata);      // 快收完时读走一个
+        end
+      join
+      env.regmodel.STATUS.read(status, st);
+      env.regmodel.INT_STAT.read(status, flag);
+      `uvm_info("RXFULL", $sformatf("i=%0d: rx_level=%0d rx_ovf=%0b", i, st[20:16], flag[3]), UVM_LOW)
+      if (i == 0  && flag[3] !== 0) `uvm_error("RXFULL", "too late")    // 空 5
+      if (i == 29 && flag[3] !== 1) `uvm_error("RXFULL", "too early")   // 空 6
+    end
+    env.regmodel.CTRL.write(status, 'h200);             // 清空，关掉
+  endtask
+
   virtual task main_seq();
     fork
       count_irq();
@@ -107,5 +159,7 @@ class uart_collision_test extends base_test;
     test_set_clr();
     test_clr_push();
     test_push_pop();
+    test_tx_full();
+    test_rx_full();
   endtask
 endclass

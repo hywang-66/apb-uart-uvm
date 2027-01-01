@@ -90,6 +90,7 @@ class uart_tx_test extends base_test;
   virtual task main_seq();
     test_overflow();
     for (int d = 0; d <= 4; d++) check_bit_time(d);
+    check_bit_time(341);     // 大分频，让 cnt 的高位也动起来
     check_no_gap();
   endtask
 endclass

@@ -7,8 +7,9 @@ class uart_coverage extends uvm_subscriber #(uart_txn);
   bit       stop2;
   int       div;
 
-  covergroup cg;
+  covergroup cg(string nm);                 // 多一个参数：名字
     option.per_instance = 1;                // 收、发分开统计
+    option.name = nm;                     // 空 1
     cp_data: coverpoint data {
       bins zero   = {8'h00};
       bins ff     = {8'hFF};
@@ -22,7 +23,7 @@ class uart_coverage extends uvm_subscriber #(uart_txn);
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
-    cg = new();                             // covergroup 必须在 new 里创建
+    cg = new(name);                             // covergroup 必须在 new 里创建
   endfunction
 
   // monitor 每送来一帧，就记录一次

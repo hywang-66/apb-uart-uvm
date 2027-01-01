@@ -84,6 +84,24 @@ class uart_rx_test extends base_test;
       `uvm_error("RX13", $sformatf("INT_STAT=%0h", rdata))
   endtask
 
+  // 大分频，让接收端 cnt 的高位也动起来
+  task test_big_div();
+    uvm_status_e   status;
+    uvm_reg_data_t rdata;
+
+    env.regmodel.CTRL.write(status, 'h0);        // 先关掉，再改配置
+    env.cfg.parity_en = 0;                       // 上一个测试打开过校验
+    env.cfg.div       = 341;                    // 空 1：环境用的分频
+    env.regmodel.BAUD.write(status, 341);        // DUT 用的分频
+    env.regmodel.CTRL.write(status, 'h2);       // 空 2：只开接收，无校验
+
+    send_frame('hA5, 0, 0);
+    check_status("RX big div", st_val(1, 0)); // 空 3：接收 FIFO 里有几个？
+    env.regmodel.RXDATA.read(status, rdata);
+    if (rdata !== 'hA5)
+      `uvm_error("BIGDIV", $sformatf("rdata=%0h", rdata))
+  endtask
+
 
   virtual task main_seq();
     test_overflow();
@@ -91,5 +109,6 @@ class uart_rx_test extends base_test;
     test_baud_error(157ns);
     test_baud_error(160ns);
     test_baud_error(163ns);
+    test_big_div();
   endtask
 endclass

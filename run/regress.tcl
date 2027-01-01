@@ -26,6 +26,7 @@ if {![file exists $xsim]} { error "xsim not found: $xsim" }
 # 4. run one by one
 set old_dir [pwd]
 cd $sim_dir
+file delete -force regress_cov regress_cov_merge regress_cov_report
 set rows {}
 set n_fail 0
 foreach r $runs {
@@ -38,6 +39,8 @@ foreach r $runs {
   puts $f "-testplusarg UVM_TESTNAME=$test"
   puts $f "-sv_seed $seed"
   puts $f "-log $log"
+  puts $f "-cov_db_dir ./regress_cov"
+  puts $f "-cov_db_name ${test}_${seed}"
   close $f
   catch {exec cmd.exe /c [file nativename $xsim] $snap -runall -f regress.opt} msg
  
@@ -65,9 +68,13 @@ foreach r $runs {
   puts "     $res  UVM_ERROR=$err UVM_FATAL=$fat tx_ok=$tx rx_ok=$rx"
   lappend rows "| $test | $seed | $res | $err | $fat | $tx | $rx |"
 }
+ 
 cd $old_dir
  
-# 5. write the table
+# 5. merge the functional coverage of all runs into one report
+source [file join $out_dir cov_merge.tcl]
+ 
+# 6. write the table
 set f [open [file join $out_dir regress_result.md] w]
 puts $f "| test | seed | result | UVM_ERROR | UVM_FATAL | tx_ok | rx_ok |"
 puts $f "|---|---|---|---|---|---|---|"

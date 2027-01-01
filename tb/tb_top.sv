@@ -46,6 +46,7 @@ module tb_top;
         .irq           (u_apb_if.irq      )
 );
     bind apb_uart uart_sva u_sva (.*);
+    bind apb_uart uart_cov u_cov (.*);
 
     initial begin
       uvm_config_db #(virtual uart_if)::set(null, "uvm_test_top.env*", "uart_if", u_uart_if);
