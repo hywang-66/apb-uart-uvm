@@ -29,7 +29,11 @@ module tb_top;
     uart_if u_uart_if(.PCLK(PCLK), .PRESETn(PRESETn));
     apb_if u_apb_if(.PCLK(PCLK), .PRESETn(PRESETn));
 
-    apb_uart #( .FIFO_DEPTH(FIFO_DEPTH)  ) 
+    apb_uart #( .FIFO_DEPTH(FIFO_DEPTH)
+                `ifdef BUG_ID
+                , .BUG(`BUG_ID)
+                `endif
+              )
     u_apb_uart(
         .PCLK          (PCLK              ),
         .PRESETn       (PRESETn           ),
