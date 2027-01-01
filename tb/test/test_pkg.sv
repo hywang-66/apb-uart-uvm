@@ -17,4 +17,5 @@ package test_pkg;
   `include "uart_loopback_test.sv"
   `include "uart_reset_test.sv"
   `include "uart_change_test.sv"
+  `include "uart_collision_test.sv"
 endpackage

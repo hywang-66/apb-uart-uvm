@@ -4,7 +4,9 @@ module uart_sva (
   input logic [7:0] PADDR,
   input logic       txd, irq,
   input logic       tx_en, tx_empty, tx_busy, loopback,   // DUT 内部信号
-  input logic [5:0] int_stat, int_en
+  input logic [5:0] int_stat, int_en,
+  input logic       tx_push, tx_pop,        // 写进 FIFO、从 FIFO 取走
+  input logic [4:0] tx_level
 );
   import uvm_pkg::*;
   `include "uvm_macros.svh"
@@ -38,4 +40,14 @@ module uart_sva (
   a_loopback: assert property (@(posedge PCLK) disable iff (!PRESETn)
     loopback |-> txd)
     else `uvm_error("SVA", "LB-2: txd != 1 in loopback")
+
+  // INT-7：取走最后一个的同时又写进来，个数不变，tx_empty 标志不置 1
+  a_int7: assert property (@(posedge PCLK) disable iff (!PRESETn)
+    (tx_push && tx_pop && tx_level == 1) |=> (tx_level == 1 && !$rose(int_stat[0])))  // 空 1
+    else `uvm_error("SVA", "INT-7")
+
+  // 撞上时打印一行，证明真的发生过
+  always @(posedge PCLK)
+    if (PRESETn && tx_push && tx_pop && tx_level == 1)
+      `uvm_info("INT7_HIT", "push and pop at the same edge", UVM_LOW)
 endmodule
