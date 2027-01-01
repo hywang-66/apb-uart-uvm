@@ -9,4 +9,5 @@ package apb_pkg;
   `include "apb_agent.sv"
   `include "apb_reset_seq.sv"
   `include "apb_single_seq.sv"
+  `include "apb_b2b_seq.sv"
 endpackage

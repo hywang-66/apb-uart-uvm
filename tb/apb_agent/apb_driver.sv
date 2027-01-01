@@ -1,6 +1,7 @@
 class apb_driver extends uvm_driver #(apb_txn);
   `uvm_component_utils(apb_driver)
   virtual apb_if vif;
+  bit hold = 0;                      // 上一笔要求马上接上
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -22,7 +23,7 @@ class apb_driver extends uvm_driver #(apb_txn);
   endtask
 
   task drive(apb_txn t);
-    @(vif.drv_cb);                   // 沿 1：setup
+    if (!hold) @(vif.drv_cb);         // 空 1：什么时候才需要再等一个沿？
     // PSEL=1，PENABLE=0，PWRITE、PADDR、PWDATA 来自 t
     vif.drv_cb.PSEL <= 1'b1;
     vif.drv_cb.PENABLE <= 1'b0;
@@ -39,7 +40,10 @@ class apb_driver extends uvm_driver #(apb_txn);
     // PSEL=0，PENABLE=0
     t.rdata = vif.drv_cb.PRDATA;
     t.slverr = vif.drv_cb.PSLVERR;
-    vif.drv_cb.PSEL <= 1'b0;
-    vif.drv_cb.PENABLE <= 1'b0;
+    hold = t.b2b;
+    if (!t.b2b) begin
+      vif.drv_cb.PSEL    <= 1'b0;
+      vif.drv_cb.PENABLE <= 1'b0;
+    end
   endtask
 endclass

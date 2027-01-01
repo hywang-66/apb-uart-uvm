@@ -6,6 +6,8 @@ class apb_txn extends uvm_sequence_item;
        logic [31:0] rdata;
        logic        slverr;
 
+       bit          b2b = 0;       // 1：做完不拉低 PSEL，下一笔马上接上
+
 
   `uvm_object_utils(apb_txn)
 

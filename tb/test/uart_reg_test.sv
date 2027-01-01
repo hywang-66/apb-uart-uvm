@@ -117,12 +117,34 @@ class uart_reg_test extends base_test;
     repeat (4) env.regmodel.RXDATA.read(status, rdata);   // 空 6：发了几帧就读几次
     check_status("REG-5 after", 'h5);
   endtask
+
+  // APB-5：背靠背访问
+  task test_b2b();
+    uvm_status_e status;
+    apb_b2b_seq  s = apb_b2b_seq::type_id::create("s");
+    s.add(1, 8'h00, 'h0);                                  // 第 0 笔：先关着
+    for (int i = 0; i < 8; i++) 
+      s.add(1, 8'h0C, 'h30 + i); // 第 1～8 笔：写写
+    s.add(0, 8'h08);                                       // 第 9 笔：写读，STATUS
+    s.add(0, 8'h04);                                       // 第 10 笔：读读，BAUD
+    s.add(1, 8'h18, 'h15);                                 // 第 11 笔：读写，INT_EN
+    s.add(0, 8'h18);                                       // 第 12 笔
+    s.add(1, 8'h00, 'h1);                                  // 第 13 笔：打开发送
+    s.start(env.apb_agt.sqr);
+
+    if (s.rdata[9]  !== st_val(0, 8)) `uvm_error("APB5", $sformatf("STATUS=%0h", s.rdata[9]))   // 空 3：用 st_val
+    if (s.rdata[10] !== 'h1)  `uvm_error("APB5", $sformatf("BAUD=%0h", s.rdata[10]))
+    if (s.rdata[12] !== 'h15) `uvm_error("APB5", $sformatf("INT_EN=%0h", s.rdata[12]))  // 空 4
+    wait_tx_done();
+    env.regmodel.INT_EN.write(status, 'h0);
+  endtask
   
   virtual task main_seq();
     test_reserved();
     test_bad_addr();
     test_fifo_access();
     test_clear();
+    test_b2b();
   endtask
 
 
